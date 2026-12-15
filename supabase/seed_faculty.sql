@@ -1,0 +1,21 @@
+-- seed_faculty.sql
+-- Adds faculty rows. Faculty can open /faculty and see the student list.
+-- Run after 0001_auth.sql, 0002_open_signup.sql and 0003_faculty_by_account.sql, in the Supabase SQL editor.
+--
+-- A row here grants nothing by itself. Faculty status needs the row linked to an account
+-- (public.faculty.user_id = that account's id). Until then the email is only a readable placeholder.
+-- The placeholders below are example.com addresses; they have no account and receive no mail, so they are safe.
+--
+-- Confirm email is OFF, so anyone can register any address. Never let a faculty member sign up themselves,
+-- because whoever registers the address first would get faculty access. Only the admin creates the account:
+--   a. In the Supabase dashboard, go to Authentication → Users → Add user. Enter the faculty member's
+--      email and a password, and hand the password to them. If the dashboard says the email is already
+--      registered, someone else holds it: delete that user first, then create it.
+--   b. Before linking, run this and confirm exactly one row, the account you just created:
+--        select id, created_at from auth.users where lower(email) = '<email>';
+--   c. Add the row, then link it:
+--        insert into public.faculty (email) values ('<email>') on conflict (email) do nothing;
+--        update public.faculty f set user_id = u.id from auth.users u where lower(u.email) = f.email and f.email = '<email>';
+--      The update links every auth.users row whose lower-cased email matches, which is why step b must show exactly one.
+
+insert into public.faculty (email) values ('faculty1@example.com'), ('faculty2@example.com') on conflict (email) do nothing;

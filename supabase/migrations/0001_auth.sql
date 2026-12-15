@@ -1,6 +1,7 @@
 -- 0001_auth.sql
 -- Auth schema for the Socratic debugging tutor. Paste into the Supabase SQL editor.
 -- Safe to re-run: uses create ... if not exists, create or replace, drop trigger if exists.
+-- If re-run, re-run 0003_faculty_by_account.sql after it, or faculty goes back to email-based.
 
 -- EDIT: your college email domain (lower-case, no @). This is the only place it is set.
 create or replace function public.allowed_email_domain()
