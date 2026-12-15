@@ -105,16 +105,19 @@ def update_state(state, key):
 # ---------- 5. Prompts ----------
 
 SYSTEM = ("You are a Socratic Python tutor. Never write corrected code, never quote the fixed line, "
-          "never say exactly what to type. Ask at most one question per reply. Keep it under 60 words. "
+          "never say exactly what to type. Never name the missing or wrong symbol, keyword, name or value, "
+          "and never say what to add, remove or change: the student must spot it. "
+          "Ask at most one question per reply. Keep it under 60 words. "
           "The student's own description of the program is their intended behaviour.")
 
 UNDERSTANDING = ("Restate their plan in one sentence. Name what is missing or unclear. "
                  "Ask at most two questions. Never suggest code.")
 
 LEVELS = {
-    1: "Point to the line and the part of it that matters. Ask what they expect that line to do.",
+    1: ("Point to the line and the part of it that matters, without saying what is wrong with it. "
+        "Ask what they expect that line to do."),
     2: ("Compare what the code does now with what their spec says it should do. "
-        "Name the concept (for example, string vs int). End with a question."),
+        "Name the general concept (for example, string vs int), not the exact change. End with a question."),
     3: ("Walk them to the fix in steps they complete themselves, for example "
         "\"what function turns a number into text?\". Still no finished code."),
 }
