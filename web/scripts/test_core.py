@@ -1,17 +1,20 @@
-"""Offline self-check for tutor_core (no API, no browser). Run: python test_core.py"""
+"""Offline self-check for tutor_core (no API, no browser). Run: python web/scripts/test_core.py"""
 import json
 import os
+import sys
 
-from tutor_core import (ANSWER_BEGGING, TEMPLATES, check_spec, diagnose, get_hint, guard,
-                        update_state)
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "py")  # engine + bug files
+sys.path.insert(0, HERE)
 
-os.environ["FORCE_COLOR"] = "1"  # Streamlit sets this; parsing must still work
+from tutor_core import (ANSWER_BEGGING, REFUSAL, TEMPLATES, check_spec, diagnose, get_hint,  # noqa: E402
+                        guard, hint_plan, spec_plan, update_state)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SPECS = json.load(open(os.path.join(HERE, "bugs", "specs.json"), encoding="utf-8"))
+os.environ["FORCE_COLOR"] = "1"  # coloured tracebacks must still parse
+
+SPECS = json.load(open(os.path.join(HERE, "specs.json"), encoding="utf-8"))
 
 for n, s in SPECS.items():
-    code = open(os.path.join(HERE, "bugs", s["file"]), encoding="utf-8").read()
+    code = open(os.path.join(HERE, s["file"]), encoding="utf-8").read()
     d = diagnose(code, s["input"], s["expected"])
     assert d is not None, f"bug {n}: expected a diagnosis"
     if s["error"]:
@@ -51,7 +54,7 @@ h = template_hint({"category": "Logic", "stdout": "3", "expected": "6"}, 2, {"wh
 assert "numbers. Trace" in h, h
 
 # a normal question without a model gets a different reply from the hint (fix 4)
-d3 = diagnose(open(os.path.join(HERE, "bugs", "bug3_type.py")).read(), "18", "Age: 18")
+d3 = diagnose(open(os.path.join(HERE, "bug3_type.py")).read(), "18", "Age: 18")
 assert get_hint(SPECS["3"], "", d3, 1, "why is line 2 wrong?")[0] != get_hint(SPECS["3"], "", d3, 1)[0]
 
 # infinite loop -> hang
@@ -63,7 +66,9 @@ assert not guard('Try print("Age: " + str(age)) instead.', broken)
 assert not guard("Use this:\n```python\nprint(x)\n```", broken)
 assert not guard("Change it to `str(age)`.", broken)
 assert guard("Look at line 2. What type is age when you join it to a string?", broken)
-assert guard(f'Look at {broken} on line 2. What type is age there?', broken)  # quoting the broken line is fine
+assert not guard(f'Look at {broken} on line 2. What type is age there?', broken)  # an exact quote can hold the fix
+assert not guard("Change line 2 to if marks > 40: and run it again.", "if marks > 40")  # fix leak: added colon
+assert not guard("Write average = sum(nums) / len(nums) if nums else 0 on line 2.", "average = sum(nums) / len(nums)")  # fix leak
 assert all(guard(t, "") for ts in TEMPLATES.values() for t in ts)
 
 # hint state
@@ -83,5 +88,18 @@ assert get_hint(SPECS["3"], "", {"category": "Types"}, 1, "just give me the answ
 # understanding check on a vague spec: two nudges, no code
 text, _ = check_spec({"what": "add up numbers", "takes": "numbers", "prints": "sum", "input": "1 2 3", "expected": "6"})
 assert text.count("\n- ") == 2 and guard(text), text
+
+# plans: with no model, the hint and check return the plan's fallback as a template
+for n, level in (("1", 1), ("3", 2)):
+    code = open(os.path.join(HERE, SPECS[n]["file"]), encoding="utf-8").read()
+    d = diagnose(code, SPECS[n]["input"], SPECS[n]["expected"])
+    assert get_hint(SPECS[n], code, d, level) == (hint_plan(SPECS[n], code, d, level)["fallback"], "template")
+assert get_hint(SPECS["3"], "", d3, 1, "why is line 2 wrong?") == (
+    hint_plan(SPECS["3"], "", d3, 1, "why is line 2 wrong?")["fallback"], "template")
+SPEC1 = {k: SPECS["1"][k] for k in ("what", "takes", "prints", "input", "expected")}  # the text fields only
+assert check_spec(SPEC1) == (spec_plan(SPEC1)["fallback"], "template")
+assert check_spec({"what": "add up numbers", "takes": "numbers", "prints": "sum", "input": "1 2 3", "expected": "6"}) == (
+    spec_plan({"what": "add up numbers", "takes": "numbers", "prints": "sum", "input": "1 2 3", "expected": "6"})["fallback"], "template")
+assert get_hint(SPECS["3"], "", {"category": "Types"}, 1, "just give me the answer") == (REFUSAL, "refusal")
 
 print("all checks passed")

@@ -1,0 +1,94 @@
+/* Socramatic · Night lab. Values match the final canvas design. */
+:root {
+  --ink: #14131c;
+  --card: #1b1a26;
+  --raised: #2a2937;
+  --paper: #ecede8;
+  --body: #c9c8d6;
+  --muted: #a9a8b8;
+  --faint: #8a899c;
+  --line: #34334a;
+  --edge: #737289; /* field and control borders: 3.9:1 on ink */
+  --green: #1fd18a;
+  --green-hover: #4be0a3;
+  --link: #5be8ae;
+  --error: #ff8a9a;
+  --sans: var(--font-sans), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--sans); }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--green); }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+.grid-bg {
+  background-color: var(--ink);
+  background-image: linear-gradient(#22212e 1px, transparent 1px), linear-gradient(90deg, #22212e 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.mono { font-family: var(--mono); }
+.label { margin: 0; font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.card { padding: 18px 20px; border: 1px solid var(--line); background: var(--card); }
+.link { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+
+/* Buttons: every one at least 44px tall */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 4px;
+  font: 700 16px var(--sans); color: var(--paper); background: none; cursor: pointer;
+}
+.btn-solid { background: var(--green); color: var(--ink); }
+.btn-solid:hover { background: var(--green-hover); color: var(--ink); }
+.btn-outline { border: 1.5px solid var(--edge); }
+.btn-outline:hover { border-color: var(--paper); color: var(--paper); }
+.btn-lg { min-height: 56px; padding: 0 30px; font-size: 18px; }
+.btn-glow { box-shadow: 0 0 0 1px var(--green), 0 0 28px rgba(31, 209, 138, 0.35); }
+.btn-icon { width: 44px; padding: 0; border: 1.5px solid var(--line); }
+.btn-block { width: 100%; min-height: 48px; }
+.btn[disabled] { background: var(--raised); color: var(--faint); cursor: not-allowed; }
+
+.field {
+  width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 4px;
+  background: var(--card); color: var(--paper); font: 16px var(--sans);
+}
+.field::placeholder { color: var(--faint); }
+.field:focus-visible { outline-offset: 1px; border-color: var(--green); }
+.field[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+
+/* Falling code rain */
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rain-col {
+  position: absolute; top: 0; width: 40px; height: 50%;
+  font: 600 15px/20px var(--mono); color: rgba(31, 209, 138, 0.34); text-align: center; white-space: pre;
+  animation: rain linear infinite; will-change: transform;
+  mask-image: linear-gradient(transparent, #000 75%);
+}
+.rain-col.dim { color: rgba(236, 237, 232, 0.16); }
+.rain-col .flick { display: inline-block; animation: flick 3.5s steps(1) infinite; }
+.rain-col b { color: #b6ffe0; font-size: 17px; text-shadow: 0 0 10px var(--green), 0 0 3px var(--green); }
+@keyframes rain { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
+@keyframes flick {
+  0%, 86%, 100% { opacity: 1; transform: none; }
+  88% { opacity: 0.2; transform: translateX(8px) skewX(-14deg); }
+  90% { opacity: 1; transform: translateX(-4px); }
+  92% { transform: none; }
+}
+.glitch { animation: glitch 6s steps(1) infinite; }
+@keyframes glitch {
+  0%, 90%, 100% { text-shadow: none; transform: none; }
+  91% { text-shadow: 3px 0 var(--green), -3px 0 #ff5d73; transform: translateX(3px); }
+  93% { text-shadow: -2px 0 var(--green), 2px 0 #ff5d73; transform: translateX(-2px) skewX(5deg); }
+  95% { text-shadow: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rain-col, .rain-col .flick, .glitch { animation: none; }
+}
+
+/* Code listing (landing preview and review window) */
+.code { padding: 16px 0; font: 16px/2 var(--mono); }
+.code-line { padding: 0 20px; white-space: pre; }
+.code-line .ln { display: inline-block; width: 36px; color: var(--faint); }
+.code-line.hit { background: rgba(31, 209, 138, 0.12); box-shadow: inset 3px 0 0 var(--green); }
+.code-line.hit .ln { color: var(--green); font-weight: 700; }

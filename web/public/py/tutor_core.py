@@ -1,4 +1,4 @@
-"""Socratic debugging tutor: all logic, no UI. app.py is the Streamlit page."""
+"""Socratic debugging tutor: all logic, no UI. The browser loads this file into Pyodide (see runner.py)."""
 import difflib
 import os
 import re
@@ -42,7 +42,7 @@ def numbered(code, line=None, radius=2):
 
 def parse(stderr, path, code):
     """Traceback or SyntaxError text -> {type, msg, line, context, broken_line}. Same shape for both."""
-    stderr = ANSI.sub("", stderr)  # Python 3.13 colours tracebacks when FORCE_COLOR is set (Streamlit does)
+    stderr = ANSI.sub("", stderr)  # Python 3.13 colours tracebacks when FORCE_COLOR is set (some tools do)
     target = os.path.normcase(os.path.abspath(path))
     line = None
     for f, n in FRAME.findall(stderr):
@@ -138,15 +138,10 @@ def hint_prompt(spec, code, d, level, question=""):
     return "\n\n".join(parts)
 
 
-# ---------- 6. LLM (provider not chosen yet) ----------
+# ---------- 6. LLM ----------
 
 def ask_llm(system, user):
-    """Return the model's reply text, or None on any failure / no provider.
-
-    shortcut: provider undecided, so this always returns None and the app uses TEMPLATES.
-    Fill in ~10 lines here (read the key from an env var, catch every error -> None)
-    once a provider is chosen; nothing else needs to change.
-    """
+    """Stub: returns None, so the native tests use templates. The browser does not call this: lib/tutor-client.ts streams /api/hint itself, using hint_plan/spec_plan and guard. Never put a key in this file."""
     return None
 
 
@@ -161,13 +156,12 @@ def guard(hint, broken_line=""):
     broken = broken_line.strip()
     if not broken:
         return True
-    text = hint.replace(broken, " ")  # quoting the broken line as-is is allowed
-    words, size = text.split(), len(broken.split())
+    words, size = hint.split(), len(broken.split())
     for k in range(max(1, size - 2), size + 3):
         for i in range(len(words) - k + 1):
             window = " ".join(words[i:i + k])
             if difflib.SequenceMatcher(None, window, broken).ratio() >= 0.7:
-                return False  # looks like the broken line, edited: probably the fix
+                return False  # exact or edited copy of the broken line: a fix can contain it (e.g. added colon)
     return True
 
 
@@ -236,25 +230,22 @@ def template_hint(d, level, spec):
         what_lower=(what[:1].lower() + what[1:].rstrip(".") + ".") if what else "do what you described.")
 
 
-def get_hint(spec, code, d, level, question=""):
-    """Returns (hint_text, source) where source is 'llm', 'template' or 'refusal'."""
+def hint_plan(spec, code, d, level, question=""):
+    """What the browser needs to stream a hint: prompts, the broken line for guard(), and the fallback text."""
     if question and ANSWER_BEGGING.search(question):
-        return REFUSAL, "refusal"
-    reply = ask_llm(SYSTEM, hint_prompt(spec, code, d, level, question))
-    if reply and guard(reply, d.get("broken_line", "")):
-        return reply.strip(), "llm"
+        return {"text": REFUSAL, "source": "refusal"}
     if question:  # without a model, answer the question instead of repeating the hint on screen
         where = f"just before line {d['line']}" if d.get("line") else "inside your loop"
-        return (f"Good question. Try adding a print() {where} to see the values. "
-                "Which one first differs from what your spec expects?"), "template"
-    return template_hint(d, level, spec), "template"
+        fallback = (f"Good question. Try adding a print() {where} to see the values. "
+                    "Which one first differs from what your spec expects?")
+    else:
+        fallback = template_hint(d, level, spec)
+    return {"system": SYSTEM, "user": hint_prompt(spec, code, d, level, question),
+            "broken": d.get("broken_line", ""), "fallback": fallback}
 
 
-def check_spec(spec):
-    """Understanding check. Returns (text, source)."""
-    reply = ask_llm(SYSTEM, f"{spec_text(spec)}\n\n{UNDERSTANDING}")
-    if reply and guard(reply):
-        return reply.strip(), "llm"
+def spec_plan(spec):
+    """Understanding check: prompts for the model, and the template text when it is unavailable."""
     # template: restate, then up to two gap questions picked by simple rules
     qs = []
     allt = " ".join(spec.values()).lower()
@@ -267,4 +258,25 @@ def check_spec(spec):
     if not spec["input"].strip() and len(qs) < 2:
         qs.append("What does one real input look like, typed exactly as the user would type it?")
     restate = f"So your program should: {spec['what'].strip() or '(not described yet)'}"
-    return restate + ("\n\n" + "\n".join(f"- {q}" for q in qs[:2]) if qs else "\n\nThat plan looks complete. Go ahead and write it."), "template"
+    fallback = restate + ("\n\n" + "\n".join(f"- {q}" for q in qs[:2]) if qs else "\n\nThat plan looks complete. Go ahead and write it.")
+    return {"system": SYSTEM, "user": f"{spec_text(spec)}\n\n{UNDERSTANDING}", "broken": "", "fallback": fallback}
+
+
+def get_hint(spec, code, d, level, question=""):
+    """Returns (hint_text, source) where source is 'llm', 'template' or 'refusal'."""
+    plan = hint_plan(spec, code, d, level, question)
+    if "text" in plan:
+        return plan["text"], plan["source"]
+    reply = ask_llm(plan["system"], plan["user"])
+    if reply and guard(reply, plan["broken"]):
+        return reply.strip(), "llm"
+    return plan["fallback"], "template"
+
+
+def check_spec(spec):
+    """Understanding check. Returns (text, source)."""
+    plan = spec_plan(spec)
+    reply = ask_llm(plan["system"], plan["user"])
+    if reply and guard(reply):
+        return reply.strip(), "llm"
+    return plan["fallback"], "template"
