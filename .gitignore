@@ -2,3 +2,12 @@
 __pycache__/
 *.pyc
 .superpowers/
+
+# Team notes kept on the PC, not in the repo
+docs/pitch.md
+docs/ppt-content.md
+docs/demo-cases.md
+docs/superpowers/
+
+# Per-machine Claude Code settings
+.claude/settings.local.json
