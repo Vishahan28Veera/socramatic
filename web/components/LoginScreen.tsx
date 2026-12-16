@@ -25,7 +25,7 @@ export function LoginScreen({ role }: { role: "student" | "faculty" }) {
   const c = COPY[role];
   return (
     <div className={s.page}>
-      <section aria-label="About Socramatic" className={`${s.aside} grid-bg`}>
+      <section aria-label="About Socramatic" className={`${s.aside} glow-bg`}>
         <Rain columns={20} seed={role === "faculty" ? 41 : 7} />
         <Logo />
         <div className={s.pitch}>

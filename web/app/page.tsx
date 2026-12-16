@@ -11,7 +11,7 @@ const STEPS = [
 
 export default function Home() {
   return (
-    <div className={`${s.page} grid-bg`}>
+    <div className={`${s.page} glow-bg`}>
       <Rain />
       <div className={s.wrap}>
         <header className={s.header}>

@@ -14,7 +14,7 @@ const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeSty
 
 export default function FacultyPage() {
   return (
-    <div className={`${s.page} grid-bg`}>
+    <div className={`${s.page} glow-bg`}>
       <header className={s.top}>
         <Logo size={26} fontSize={18} />
         <form action="/auth/signout" method="post">

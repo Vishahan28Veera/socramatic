@@ -1,56 +1,62 @@
-/* Socramatic · Night lab. Values match the final canvas design. */
+/* Socramatic · Paper. Token names are kept from the dark theme: --ink is the page background, --paper the strongest text. */
 :root {
-  --ink: #14131c;
-  --card: #1b1a26;
-  --raised: #2a2937;
-  --paper: #ecede8;
-  --body: #c9c8d6;
-  --muted: #a9a8b8;
-  --faint: #8a899c;
-  --line: #34334a;
-  --edge: #737289; /* field and control borders: 3.9:1 on ink */
-  --green: #1fd18a;
-  --green-hover: #4be0a3;
-  --link: #5be8ae;
-  --error: #ff8a9a;
+  --ink: #f3f1ea;
+  --card: #ffffff;
+  --raised: #ebe8df;
+  --paper: #17161f;
+  --body: #34333f;
+  --muted: #5d5c6a;
+  --faint: #63626f; /* 4.9:1 on raised, 5.3:1 on ink */
+  --line: #dcd8cc;
+  --edge: #8a8796; /* field and control borders: 3.1:1 on ink */
+  --green: #0a774a; /* 5.6:1 on card, 4.9:1 on ink */
+  --green-hover: #08603c;
+  --link: #0a774a;
+  --error: #c22742;
+  --on-green: #ffffff;
+  --shadow: 0 24px 70px rgba(23, 22, 31, 0.12);
   --sans: var(--font-sans), system-ui, sans-serif;
   --mono: var(--font-mono), ui-monospace, monospace;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--ink); color: var(--paper); font-family: var(--sans); }
+::selection { background: color-mix(in srgb, var(--green) 22%, transparent); }
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--green); }
 :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 
-.grid-bg {
+/* Soft green glow in two corners of the page */
+.glow-bg {
   background-color: var(--ink);
-  background-image: linear-gradient(#22212e 1px, transparent 1px), linear-gradient(90deg, #22212e 1px, transparent 1px);
-  background-size: 40px 40px;
+  background-image:
+    radial-gradient(60% 50% at 12% 0%, color-mix(in srgb, var(--green) 16%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 70% 100%, color-mix(in srgb, var(--green) 8%, transparent), transparent 70%);
+  background-attachment: fixed;
 }
 .mono { font-family: var(--mono); }
 .label { margin: 0; font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.card { padding: 18px 20px; border: 1px solid var(--line); background: var(--card); }
+.card { padding: 18px 20px; border-radius: 16px; background: var(--card); box-shadow: 0 1px 0 var(--line), var(--shadow); }
 .link { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
 
 /* Buttons: every one at least 44px tall */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 18px; border: 0; border-radius: 4px;
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
   font: 700 16px var(--sans); color: var(--paper); background: none; cursor: pointer;
 }
-.btn-solid { background: var(--green); color: var(--ink); }
-.btn-solid:hover { background: var(--green-hover); color: var(--ink); }
+.btn-solid { background: var(--green); color: var(--on-green); }
+.btn-solid:hover { background: var(--green-hover); color: var(--on-green); }
 .btn-outline { border: 1.5px solid var(--edge); }
 .btn-outline:hover { border-color: var(--paper); color: var(--paper); }
 .btn-lg { min-height: 56px; padding: 0 30px; font-size: 18px; }
-.btn-glow { box-shadow: 0 0 0 1px var(--green), 0 0 28px rgba(31, 209, 138, 0.35); }
+.btn-glow { box-shadow: 0 0 0 1px var(--green), 0 10px 30px color-mix(in srgb, var(--green) 30%, transparent); }
 .btn-icon { width: 44px; padding: 0; border: 1.5px solid var(--line); }
 .btn-block { width: 100%; min-height: 48px; }
 .btn[disabled] { background: var(--raised); color: var(--faint); cursor: not-allowed; }
 
 .field {
-  width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 4px;
+  width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 12px;
   background: var(--card); color: var(--paper); font: 16px var(--sans);
 }
 .field::placeholder { color: var(--faint); }
@@ -61,13 +67,13 @@ a:hover { color: var(--green); }
 .rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .rain-col {
   position: absolute; top: 0; width: 40px; height: 50%;
-  font: 600 15px/20px var(--mono); color: rgba(31, 209, 138, 0.34); text-align: center; white-space: pre;
+  font: 600 15px/20px var(--mono); color: color-mix(in srgb, var(--green) 30%, transparent); text-align: center; white-space: pre;
   animation: rain linear infinite; will-change: transform;
   mask-image: linear-gradient(transparent, #000 75%);
 }
-.rain-col.dim { color: rgba(236, 237, 232, 0.16); }
+.rain-col.dim { color: color-mix(in srgb, var(--paper) 12%, transparent); }
 .rain-col .flick { display: inline-block; animation: flick 3.5s steps(1) infinite; }
-.rain-col b { color: #b6ffe0; font-size: 17px; text-shadow: 0 0 10px var(--green), 0 0 3px var(--green); }
+.rain-col b { color: var(--green); font-size: 17px; }
 @keyframes rain { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
 @keyframes flick {
   0%, 86%, 100% { opacity: 1; transform: none; }
@@ -78,8 +84,8 @@ a:hover { color: var(--green); }
 .glitch { animation: glitch 6s steps(1) infinite; }
 @keyframes glitch {
   0%, 90%, 100% { text-shadow: none; transform: none; }
-  91% { text-shadow: 3px 0 var(--green), -3px 0 #ff5d73; transform: translateX(3px); }
-  93% { text-shadow: -2px 0 var(--green), 2px 0 #ff5d73; transform: translateX(-2px) skewX(5deg); }
+  91% { text-shadow: 3px 0 var(--green), -3px 0 var(--error); transform: translateX(3px); }
+  93% { text-shadow: -2px 0 var(--green), 2px 0 var(--error); transform: translateX(-2px) skewX(5deg); }
   95% { text-shadow: none; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -90,5 +96,5 @@ a:hover { color: var(--green); }
 .code { padding: 16px 0; font: 16px/2 var(--mono); }
 .code-line { padding: 0 20px; white-space: pre; }
 .code-line .ln { display: inline-block; width: 36px; color: var(--faint); }
-.code-line.hit { background: rgba(31, 209, 138, 0.12); box-shadow: inset 3px 0 0 var(--green); }
+.code-line.hit { background: color-mix(in srgb, var(--green) 10%, transparent); box-shadow: inset 3px 0 0 var(--green); }
 .code-line.hit .ln { color: var(--green); font-weight: 700; }

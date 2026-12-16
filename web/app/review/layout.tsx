@@ -22,12 +22,6 @@ async function ReviewGate({ children }: { children: ReactNode }) {
     await supabase.rpc("touch");
   });
 
-  return (
-    <>
-      {children}
-      <form action="/auth/signout" method="post" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 50 }}>
-        <button className="btn btn-outline" type="submit" style={{ background: "var(--ink)" }}>Sign out</button>
-      </form>
-    </>
-  );
+  // Sign out lives in the page's top bar.
+  return children;
 }

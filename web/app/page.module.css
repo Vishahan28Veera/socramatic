@@ -9,15 +9,15 @@
 
 .hero { padding: 110px 0 64px; text-align: center; }
 .eyebrow {
-  display: inline-block; margin: 0 0 28px; padding: 6px 14px; border: 1px solid var(--green); background: var(--ink);
+  display: inline-block; margin: 0 0 28px; padding: 6px 14px; border: 1px solid var(--green); border-radius: 999px; background: var(--card);
   color: var(--green); font: 13px var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
 }
 .title { margin: 0; font-size: clamp(56px, 8.5vw, 128px); line-height: 0.92; letter-spacing: -0.05em; }
-.lede { max-width: 600px; margin: 32px auto 0; font-size: 21px; line-height: 1.5; color: var(--body); background: rgba(20, 19, 28, 0.7); }
+.lede { max-width: 600px; margin: 32px auto 0; font-size: 21px; line-height: 1.5; color: var(--body); background: color-mix(in srgb, var(--ink) 75%, transparent); }
 .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 40px; }
 .ghostCta { background: var(--ink); }
 
-.preview { max-width: 980px; margin: 0 auto 110px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+.preview { max-width: 980px; margin: 0 auto 110px; overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: 0 1px 0 var(--line), var(--shadow); }
 .previewBar { display: flex; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); }
 .previewBody { display: flex; flex-wrap: wrap; }
 .previewCode { flex: 999 1 420px; min-width: 0; padding: 20px 0; overflow-x: auto; }
@@ -28,20 +28,20 @@
 .how { padding: 0 0 110px; }
 .howTitle { margin: 0 0 40px; text-align: center; font: 14px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.step { padding: 28px; border: 1px solid var(--line); background: var(--card); }
+.step { padding: 28px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 0 var(--line), var(--shadow); }
 .step p:first-child { margin: 0 0 18px; font: 14px var(--mono); color: var(--green); }
 .step p:last-child { margin: 0; font-size: 18px; line-height: 1.5; }
 
 .faculty {
   display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: space-between;
-  margin-bottom: 80px; padding: 44px; background: var(--green); color: var(--ink);
+  margin-bottom: 80px; padding: 44px; border-radius: 24px; background: var(--green); color: var(--on-green);
 }
 .faculty div { flex: 1 1 460px; }
 .faculty h2 { margin: 0 0 10px; font-size: 38px; letter-spacing: -0.02em; }
 .faculty p { margin: 0; font-size: 18px; line-height: 1.55; }
-.faculty a.dark { background: var(--ink); color: var(--paper); }
+.faculty a.dark { background: var(--card); color: var(--paper); }
 .faculty a.dark:hover { color: var(--green); }
-.faculty :focus-visible { outline-color: var(--ink); }
+.faculty :focus-visible { outline-color: var(--on-green); }
 
 .footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 0 0 40px;

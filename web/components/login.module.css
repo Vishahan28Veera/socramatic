@@ -5,14 +5,14 @@
   padding: 36px 48px; border-right: 1px solid var(--line);
 }
 .aside > :not(:global(.rain)) { position: relative; }
-.pitch { max-width: 520px; padding: 28px; background: rgba(20, 19, 28, 0.82); border: 1px solid var(--line); }
+.pitch { max-width: 520px; padding: 28px; border-radius: 20px; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 1px 0 var(--line), var(--shadow); }
 .pitch h2 { margin: 12px 0 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
 .pitch p:last-child { margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: var(--body); }
 
 .main { flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 48px 32px; }
 .box { width: 100%; max-width: 420px; }
-.seg { display: flex; gap: 3px; margin-bottom: 36px; padding: 3px; border: 1.5px solid var(--edge); border-radius: 4px; }
-.seg a { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 2px; font-weight: 700; font-size: 15px; color: var(--muted); }
+.seg { display: flex; gap: 3px; margin-bottom: 36px; padding: 3px; border: 1.5px solid var(--edge); border-radius: 999px; }
+.seg a { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--muted); }
 .seg a[aria-current="page"] { background: var(--paper); color: var(--ink); }
 .title { margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -0.03em; }
 .sub { margin: 12px 0 28px; font-size: 17px; line-height: 1.5; color: var(--body); }
