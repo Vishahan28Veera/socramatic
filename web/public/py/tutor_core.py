@@ -104,11 +104,7 @@ def update_state(state, key):
 
 # ---------- 5. Prompts ----------
 
-SYSTEM = ("You are a Socratic Python tutor. Never write corrected code, never quote the fixed line, "
-          "never say exactly what to type. Never name the missing or wrong symbol, keyword, name or value, "
-          "and never say what to add, remove or change: the student must spot it. "
-          "Ask at most one question per reply. Keep it under 60 words. "
-          "The student's own description of the program is their intended behaviour.")
+# The system prompt lives on the server (web/lib/hint.ts), so a caller cannot replace it.
 
 UNDERSTANDING = ("Restate their plan in one sentence. Name what is missing or unclear. "
                  "Ask at most two questions. Never suggest code.")
@@ -128,7 +124,17 @@ def spec_text(spec):
             f"Sample input: {spec['input']!r}\nExpected output: {spec['expected']!r}")
 
 
-def hint_prompt(spec, code, d, level, question=""):
+REPLY_RULE = ("If their reply is wrong or vague, do not repeat an earlier question: "
+              "ask a different, smaller question that gets them one step closer. Never ask the same question twice.")
+
+
+def chat_text(history):
+    """The chat since the last run, oldest first, as 'Tutor: ...' / 'Student: ...' lines."""
+    who = {"tutor": "Tutor", "you": "Student"}
+    return "\n".join(f"{who[m['from']]}: {m['text']}" for m in history or [] if m.get("from") in who)
+
+
+def hint_prompt(spec, code, d, level, question="", history=None):
     if d["category"] == "Logic":
         problem = (f"The program ran without errors but printed {d['stdout'].strip()!r} "
                    f"instead of the expected {d['expected'].strip()!r}.")
@@ -136,14 +142,17 @@ def hint_prompt(spec, code, d, level, question=""):
         problem = f"Error: {d['type']}: {d['msg']} (line {d['line']})"
     parts = [f"Student's spec:\n{spec_text(spec)}", f"Student's code:\n{numbered(code)}",
              f"Relevant lines:\n{d['context']}", problem, f"Hint level {level}: {LEVELS[level]}"]
+    chat = chat_text(history)
+    if chat:
+        parts.append(f"Conversation since the last run:\n{chat}")
     if question:
-        parts.append(f"The student asks: {question}")
+        parts.append(f"The student wrote: {question}\n{REPLY_RULE}")
     return "\n\n".join(parts)
 
 
 # ---------- 6. LLM ----------
 
-def ask_llm(system, user):
+def ask_llm(user):
     """Stub: returns None, so the native tests use templates. The browser does not call this: lib/tutor-client.ts streams /api/hint itself, using hint_plan/spec_plan and guard. Never put a key in this file."""
     return None
 
@@ -233,17 +242,19 @@ def template_hint(d, level, spec):
         what_lower=(what[:1].lower() + what[1:].rstrip(".") + ".") if what else "do what you described.")
 
 
-def hint_plan(spec, code, d, level, question=""):
+def hint_plan(spec, code, d, level, question="", history=None):
     """What the browser needs to stream a hint: prompts, the broken line for guard(), and the fallback text."""
     if question and ANSWER_BEGGING.search(question):
         return {"text": REFUSAL, "source": "refusal"}
-    if question:  # without a model, answer the question instead of repeating the hint on screen
+    if question:  # without a model, a reply gets the next hint not yet in the chat; the print() tip comes last
         where = f"just before line {d['line']}" if d.get("line") else "inside your loop"
-        fallback = (f"Good question. Try adding a print() {where} to see the values. "
-                    "Which one first differs from what your spec expects?")
+        options = [template_hint(d, n, spec) for n in range(level + 1, 4)] + [
+            f"Try adding a print() {where} to see the values. Which one first differs from what your spec expects?"]
+        shown = {m.get("text") for m in history or []}
+        fallback = next((t for t in options if t not in shown), options[-1])
     else:
         fallback = template_hint(d, level, spec)
-    return {"system": SYSTEM, "user": hint_prompt(spec, code, d, level, question),
+    return {"user": hint_prompt(spec, code, d, level, question, history),
             "broken": d.get("broken_line", ""), "fallback": fallback}
 
 
@@ -262,7 +273,7 @@ def spec_plan(spec):
         qs.append("What does one real input look like, typed exactly as the user would type it?")
     restate = f"So your program should: {spec['what'].strip() or '(not described yet)'}"
     fallback = restate + ("\n\n" + "\n".join(f"- {q}" for q in qs[:2]) if qs else "\n\nThat plan looks complete. Go ahead and write it.")
-    return {"system": SYSTEM, "user": f"{spec_text(spec)}\n\n{UNDERSTANDING}", "broken": "", "fallback": fallback}
+    return {"user": f"{spec_text(spec)}\n\n{UNDERSTANDING}", "broken": "", "fallback": fallback}
 
 
 def get_hint(spec, code, d, level, question=""):
@@ -270,7 +281,7 @@ def get_hint(spec, code, d, level, question=""):
     plan = hint_plan(spec, code, d, level, question)
     if "text" in plan:
         return plan["text"], plan["source"]
-    reply = ask_llm(plan["system"], plan["user"])
+    reply = ask_llm(plan["user"])
     if reply and guard(reply, plan["broken"]):
         return reply.strip(), "llm"
     return plan["fallback"], "template"
@@ -279,7 +290,7 @@ def get_hint(spec, code, d, level, question=""):
 def check_spec(spec):
     """Understanding check. Returns (text, source)."""
     plan = spec_plan(spec)
-    reply = ask_llm(plan["system"], plan["user"])
+    reply = ask_llm(plan["user"])
     if reply and guard(reply):
         return reply.strip(), "llm"
     return plan["fallback"], "template"

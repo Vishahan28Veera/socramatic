@@ -126,6 +126,7 @@ Faculty access belongs to an account, not to an email address. An admin creates 
 
 - Student code runs only in the student's own browser.
 - The hint route (`/api/hint`) answers only signed-in users. It sends the hint model the plan, the code, the error and the student's question, and nothing else. No name or email is sent.
+- The tutor's instructions to the model are fixed on the server, and each account gets 60 AI hints a day. Past that, the built-in hints take over.
 - Keys live in environment variables only. `.env*` files are git-ignored, except `.env.example`.
 - The NVIDIA key is read on the server only. It must never get a `NEXT_PUBLIC_` prefix, because that would send it to the browser.
 
@@ -142,6 +143,7 @@ In the Supabase SQL Editor, run these files in order:
 1. `supabase/migrations/0001_auth.sql`
 2. `supabase/migrations/0002_open_signup.sql`
 3. `supabase/migrations/0003_faculty_by_account.sql`
+4. `supabase/migrations/0004_hint_limit.sql`
 
 Then follow `supabase/seed_faculty.sql` to create and link faculty accounts.
 

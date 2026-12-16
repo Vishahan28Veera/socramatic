@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Logo } from "@/components/Logo";
 import {
-  checkSpec, diagnose, getHint, ready, updateState,
+  checkSpec, diagnose, getHint, ready, recentChat, updateState,
   type Diagnosis, type HintState, type Spec,
 } from "@/lib/tutor-client";
 import s from "./review.module.css";
@@ -34,7 +34,9 @@ export default function ReviewApp() {
   const [step, setStep] = useState(0); // which plan question is being answered; 5 = all answered
   const [checks, setChecks] = useState(0);
   const [code, setCode] = useState("");
+  const [ranCode, setRanCode] = useState(""); // the code the current diagnosis came from; hints use it, not later edits
   const [hstate, setHstate] = useState<HintState | null>(null);
+  const [replies, setReplies] = useState(0); // chat replies since the last hint, so a stuck student gets a bigger step
   const [diag, setDiag] = useState<Diagnosis | null>(null);
   const [fixed, setFixed] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(INTRO);
@@ -94,10 +96,12 @@ export default function ReviewApp() {
   function reset() {
     setSpec(BLANK);
     setCode("");
+    setRanCode("");
     setStage("spec");
     setStep(0);
     setChecks(0);
     setHstate(null);
+    setReplies(0);
     setDiag(null);
     setFixed(false);
     setMsgs(INTRO);
@@ -134,18 +138,21 @@ export default function ReviewApp() {
     push({ from: "tutor", text: "Your plan is set. Write your code on the left and press Run." });
   }
 
-  // Shows the next hint for d, streaming it into a new tutor message.
-  async function hint(d: Diagnosis, state: HintState | null) {
+  // Shows the next hint for d (diagnosed from src), streaming it into a new tutor message.
+  async function hint(d: Diagnosis, state: HintState | null, src: string) {
     const next = await updateState(state, d.key);
     setHstate(next);
+    setReplies(0);
     push({ from: "tutor", text: "", tag: `Hint ${next.level} of 3 · ${d.category}`, hint: true });
-    const h = await getHint(spec, code, d, next.level as Level, "", setLast);
+    const h = await getHint(spec, src, d, next.level as Level, "", setLast);
     setLast(h.hint);
   }
 
   function run() {
     work("Running…", FAILED, async () => {
-      const d = await diagnose(code, spec.input, spec.expected);
+      const src = code;
+      const d = await diagnose(src, spec.input, spec.expected);
+      setRanCode(src);
       if (d === null) {
         setDiag(null);
         setFixed(true);
@@ -156,20 +163,33 @@ export default function ReviewApp() {
       setDiag(d);
       setFixed(false);
       push({ from: "run", text: `Run: ${d.type}${d.line != null ? `, line ${d.line}` : ""}` });
-      await hint(d, hstate);
+      await hint(d, hstate, src);
     });
   }
 
   function nextHint() {
-    if (diag) work("Working…", FAILED, () => hint(diag, hstate));
+    if (diag) work("Working…", FAILED, () => hint(diag, hstate, ranCode));
   }
 
   function ask(q: string) {
     if (!diag) return;
     const d = diag;
-    push({ from: "you", text: q }, { from: "tutor", text: "" });
+    const history = recentChat(msgs); // before q is added: q goes to the model as the student's reply
+    const tries = replies + 1;
+    setReplies(tries);
+    push({ from: "you", text: q });
     work("Working…", FAILED, async () => {
-      const h = await getHint(spec, code, d, (hstate?.level ?? 1) as Level, q, setLast);
+      // Every second reply without a fix steps up a level, as Next hint would, so the tutor gives more help.
+      let lvl = hstate?.level ?? 1;
+      let tag: string | undefined;
+      if (tries % 2 === 0 && lvl < 3) {
+        const next = await updateState(hstate, d.key);
+        setHstate(next);
+        lvl = next.level;
+        tag = `Hint ${lvl} of 3 · ${d.category}`;
+      }
+      push({ from: "tutor", text: "", tag, hint: tag !== undefined });
+      const h = await getHint(spec, ranCode, d, lvl as Level, q, setLast, history);
       setLast(h.hint);
     });
   }
@@ -200,7 +220,7 @@ export default function ReviewApp() {
 
   const outSummary = fixed ? "Fixed" : diag ? `${diag.type}${diag.line != null ? ` on line ${diag.line}` : ""}` : "Not run yet";
   const lines = code.split("\n").length;
-  const hitLine = diag?.line ?? null;
+  const hitLine = code === ranCode ? (diag?.line ?? null) : null; // after an edit the old line number may point elsewhere
 
   return (
     <div className={`${s.page} glow-bg`}>

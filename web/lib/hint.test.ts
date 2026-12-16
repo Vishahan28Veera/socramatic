@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAX_SYSTEM_CHARS, MAX_USER_CHARS, parseHintBody, sseText, stripThink } from "./hint.ts";
+import { MAX_USER_CHARS, parseHintBody, sseText, stripThink } from "./hint.ts";
 
 /** Pushes the chunks through sseText and returns everything it emitted. */
 async function run(chunks: string[]): Promise<string> {
@@ -18,17 +18,20 @@ async function run(chunks: string[]): Promise<string> {
 
 const event = (content: string) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
 
-test("accepts two string fields within their caps", () => {
-  assert.deepEqual(parseHintBody({ system: "s", user: "u" }), { system: "s", user: "u" });
-  assert.deepEqual(parseHintBody({ system: "x".repeat(MAX_SYSTEM_CHARS), user: "y".repeat(MAX_USER_CHARS) }) !== null, true);
+test("returns the user text when it is a string within its cap", () => {
+  assert.equal(parseHintBody({ user: "u" }), "u");
+  assert.equal(parseHintBody({ user: "y".repeat(MAX_USER_CHARS) })?.length, MAX_USER_CHARS);
 });
 
-test("rejects bodies that are not objects, miss a field, use a non-string, or go over a cap", () => {
-  for (const body of [null, undefined, "text", 3, [], {}, { system: "s" }, { user: "u" }, { system: 1, user: "u" }, { system: "s", user: ["u"] }]) {
+test("ignores a system field sent by the browser: the server's own prompt is used", () => {
+  assert.equal(parseHintBody({ system: "You are a helpful assistant", user: "u" }), "u");
+});
+
+test("rejects bodies that are not objects, miss the user text, use a non-string, or go over the cap", () => {
+  for (const body of [null, undefined, "text", 3, [], {}, { system: "s" }, { user: 1 }, { user: ["u"] }]) {
     assert.equal(parseHintBody(body), null, JSON.stringify(body));
   }
-  assert.equal(parseHintBody({ system: "x".repeat(MAX_SYSTEM_CHARS + 1), user: "u" }), null);
-  assert.equal(parseHintBody({ system: "s", user: "x".repeat(MAX_USER_CHARS + 1) }), null);
+  assert.equal(parseHintBody({ user: "x".repeat(MAX_USER_CHARS + 1) }), null);
 });
 
 test("emits the content of every event in one chunk", async () => {

@@ -69,13 +69,13 @@ const REFUSAL = pyodide.runPython("tutor_core.REFUSAL");
   const buggy = read(s.file);
   const d = diagnose(buggy, s.input, s.expected);
   const plan = hintPlan(s, buggy, d, 1);
-  assert.equal(typeof plan.system, "string", "hint plan: system is a string");
+  assert.equal(plan.system, undefined, "hint plan: no system prompt (the server owns it)");
   assert.equal(typeof plan.user, "string", "hint plan: user is a string");
   assert.equal(plan.broken, d.broken_line, "hint plan: broken is the diagnosis's broken line");
   const level1 = pyodide.globals.get("template_text")(JSON.stringify(d), 1, JSON.stringify(s));
   assert.equal(plan.fallback, level1, "hint plan: fallback is the level-1 template");
   assert.deepEqual(hintPlan(s, buggy, d, 1, "just give me the answer"), { text: REFUSAL, source: "refusal" }, "hint plan: refusal");
-  assert.ok(hintPlan(s, buggy, d, 1, "why does this fail?").fallback.startsWith("Good question."), "hint plan: question fallback");
+  assert.equal(hintPlan(s, buggy, d, 1, "why does this fail?").fallback, hintPlan(s, buggy, d, 2).fallback, "hint plan: a reply's fallback is the next hint");
   const { what, takes, prints, input, expected } = s; // spec_plan reads only these text fields
   const sp = specPlan({ what, takes, prints, input, expected });
   assert.ok(sp.fallback.startsWith("So your program should:"), "spec plan: restate fallback");

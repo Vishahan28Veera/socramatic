@@ -104,7 +104,7 @@ export async function diagnose(code: string, input: string, expected: string): P
   };
 }
 
-type Prompt = { system: string; user: string; broken: string; fallback: string };
+type Prompt = { user: string; broken: string; fallback: string };
 type Plan = { text: string; source: "refusal" } | Prompt;
 type Answer = { text: string; source: HintSource };
 type OnText = (text: string) => void;
@@ -137,7 +137,7 @@ async function stream(p: Prompt, onText?: OnText): Promise<Answer> {
     const res = await fetch("/api/hint", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ system: p.system, user: p.user }),
+      body: JSON.stringify({ user: p.user }),
       signal: AbortSignal.timeout(HINT_TIMEOUT_MS),
     });
     if (res.status !== 200 || !res.body) return fallback;
@@ -175,8 +175,21 @@ async function answer(plan: Plan, onText?: OnText): Promise<Answer> {
   return stream(plan, onText);
 }
 
-export async function getHint(spec: Spec, code: string, diag: Diagnosis, level: 1 | 2 | 3, question = "", onText?: OnText) {
-  const { text, source } = await answer(await call<Plan>("hint_plan", [spec, code, diag, level, question]), onText);
+export type ChatLine = { from: string; text: string };
+
+/** What the model sees of the chat: tutor and student messages since the last run, the newest 8, each cut to 500 characters. */
+export function recentChat(msgs: ChatLine[]): ChatLine[] {
+  return msgs
+    .slice(msgs.findLastIndex((m) => m.from === "run") + 1)
+    .filter((m) => (m.from === "tutor" || m.from === "you") && m.text)
+    .slice(-8)
+    .map(({ from, text }) => ({ from, text: text.slice(0, 500) }));
+}
+
+export async function getHint(
+  spec: Spec, code: string, diag: Diagnosis, level: 1 | 2 | 3, question = "", onText?: OnText, history: ChatLine[] = [],
+) {
+  const { text, source } = await answer(await call<Plan>("hint_plan", [spec, code, diag, level, question, history]), onText);
   return { hint: text, source };
 }
 

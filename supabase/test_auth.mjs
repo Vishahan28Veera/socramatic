@@ -40,6 +40,9 @@ await db.exec(openSignup);
 await db.exec(openSignup); // re-run must not fail
 await db.exec(facultyByAccount);
 await db.exec(facultyByAccount); // re-run must not fail
+const hintLimit = await readFile(new URL('./migrations/0004_hint_limit.sql', import.meta.url), 'utf8');
+await db.exec(hintLimit);
+await db.exec(hintLimit); // re-run must not fail
 
 async function scalar(sql, params = []) {
   return (await db.query(sql, params)).rows[0];
@@ -338,6 +341,27 @@ await test('8. check_on_supabase.sql passes on a Supabase-like auth schema and l
     assert.deepEqual(await snapshot(d), before);
   } finally {
     await d.close();
+  }
+});
+
+await test('11. take_hint() allows 60 AI requests a day per account, then refuses; others keep their own count', async () => {
+  const a = await addUser('cap.a@kct.ac.in');
+  const b = await addUser('cap.b@kct.ac.in');
+  await setCaller(a, 'cap.a@kct.ac.in');
+  await asRole('authenticated');
+  try {
+    for (let i = 1; i <= 60; i++) assert.equal((await scalar('select public.take_hint() as ok')).ok, true, `request ${i}`);
+    assert.equal((await scalar('select public.take_hint() as ok')).ok, false, 'request 61');
+    await assertRejects(() => db.query('select * from public.hint_usage'), /permission denied/);
+    await setCaller(b, 'cap.b@kct.ac.in');
+    assert.equal((await scalar('select public.take_hint() as ok')).ok, true, 'another account starts at 1');
+    await setCaller(null, null);
+    await asRole('anon');
+    await assertRejects(() => db.query('select public.take_hint()'), /permission denied/);
+  } finally {
+    await asRole(null);
+    await setCaller(null, null);
+    await db.query('delete from auth.users where id in ($1, $2)', [a, b]);
   }
 });
 

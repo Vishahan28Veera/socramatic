@@ -18,10 +18,10 @@ def _call(fn, args_json):
     if fn == "diagnose":
         out = tutor_core.diagnose(*a)
     elif fn == "hint_plan":
-        spec, code, diag, level, question = a
+        spec, code, diag, level, question, history = a
         if diag:
             diag = {**diag, "key": _key(diag.get("key"))}
-        out = tutor_core.hint_plan(spec, code, diag, level, question)
+        out = tutor_core.hint_plan(spec, code, diag, level, question, history)
     elif fn == "spec_plan":
         out = tutor_core.spec_plan(a[0])
     elif fn == "guard":

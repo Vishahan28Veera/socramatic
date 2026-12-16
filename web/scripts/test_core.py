@@ -102,4 +102,16 @@ assert check_spec({"what": "add up numbers", "takes": "numbers", "prints": "sum"
     spec_plan({"what": "add up numbers", "takes": "numbers", "prints": "sum", "input": "1 2 3", "expected": "6"})["fallback"], "template")
 assert get_hint(SPECS["3"], "", {"category": "Types"}, 1, "just give me the answer") == (REFUSAL, "refusal")
 
+# a reply after a hint: the model sees the chat since the run, and the no-model reply moves on
+chat = [{"from": "tutor", "text": "What do you expect age to hold?"}, {"from": "you", "text": "a number"},
+        {"from": "run", "text": "Run: TypeError"}]
+u = hint_plan(SPECS["3"], "", d3, 1, "the age", chat)["user"]
+assert "Tutor: What do you expect age to hold?\nStudent: a number" in u and "Run:" not in u, u
+assert "The student wrote: the age" in u and "Never ask the same question twice" in u, u
+assert "Conversation since" not in hint_plan(SPECS["3"], "", d3, 1)["user"]
+assert hint_plan(SPECS["3"], "", d3, 1, "the age")["fallback"] == hint_plan(SPECS["3"], "", d3, 2)["fallback"]
+assert hint_plan(SPECS["3"], "", d3, 3, "the age")["fallback"] not in [t.format(line=2) for t in TEMPLATES["Types"]]
+l3 = hint_plan(SPECS["3"], "", d3, 3)["fallback"]  # already shown in the chat, so a level-2 reply skips it
+assert hint_plan(SPECS["3"], "", d3, 2, "?", [{"from": "tutor", "text": l3}])["fallback"].startswith("Try adding a print()")
+
 print("all checks passed")

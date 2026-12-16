@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import { diagnose, getHint, visible, type Diagnosis, type Spec } from "./tutor-client.ts";
+import { diagnose, getHint, recentChat, visible, type Diagnosis, type Spec } from "./tutor-client.ts";
 
 // Stands in for the browser Worker: diagnose never answers (like student code stuck in a loop).
 class FakeWorker {
   static made: FakeWorker[] = [];
   static plan: unknown = null; // what hint_plan and spec_plan answer
   static guards = 0; // how many guard calls the engine made
+  static planArgs: unknown[] = []; // the arguments of the last hint_plan call
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: ((e: { message: string }) => void) | null = null;
   terminated = false;
@@ -18,6 +19,7 @@ class FakeWorker {
   postMessage({ id, fn, args }: { id: number; fn: string; args: unknown[] }) {
     if (fn === "diagnose") return;
     if (fn === "guard") FakeWorker.guards++;
+    if (fn === "hint_plan") FakeWorker.planArgs = args;
     const result =
       fn === "numbered" ? `numbered:${args[0]}`
       : fn === "guard" ? !String(args[0]).includes("```")
@@ -62,7 +64,7 @@ test("visible cuts an open backtick fragment and holds back the words that could
 });
 
 const FALLBACK = "Template hint.";
-const PLAN = { system: "s", user: "u", broken: "total = total + step", fallback: FALLBACK };
+const PLAN = { user: "u", broken: "total = total + step", fallback: FALLBACK };
 const spec: Spec = { what: "", takes: "", prints: "", input: "", expected: "" };
 const diag: Diagnosis = {
   category: "Logic", type: "Wrong", msg: "", line: 1, context: "", broken_line: PLAN.broken, key: ["Wrong", 1],
@@ -144,4 +146,27 @@ test("a 204 from /api/hint falls back without showing any model text", async () 
 test("a body stream that errors mid-way falls back instead of rejecting", async () => {
   const { out } = await streamed(reply(["Look at the loop and check the counter "], "error"));
   assert.deepEqual(out, { hint: FALLBACK, source: "template" });
+});
+
+test("recentChat keeps only tutor and student messages since the last run, the newest 8, each capped", () => {
+  const msgs = [
+    { from: "you", text: "before the run" },
+    { from: "run", text: "Run: TypeError, line 2" },
+    { from: "tutor", text: "" }, // a reply still streaming
+    ...Array.from({ length: 9 }, (_, i) => ({ from: i % 2 ? "you" : "tutor", text: `m${i}`, tag: "x" })),
+    { from: "you", text: "y".repeat(600) },
+  ];
+  const out = recentChat(msgs);
+  assert.equal(out.length, 8);
+  assert.deepEqual(out[0], { from: "tutor", text: "m2" });
+  assert.equal(out[7].text.length, 500);
+  assert.ok(out.every((m) => Object.keys(m).join() === "from,text"));
+});
+
+test("getHint passes the chat history to hint_plan", async () => {
+  Object.assign(globalThis, { Worker: FakeWorker });
+  FakeWorker.plan = { text: "refused", source: "refusal" };
+  const history = [{ from: "tutor", text: "What does age hold?" }, { from: "you", text: "a number" }];
+  await getHint({} as Spec, "code", {} as Diagnosis, 1, "the age", undefined, history);
+  assert.deepEqual(FakeWorker.planArgs.slice(4), ["the age", history]);
 });

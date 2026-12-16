@@ -1,16 +1,21 @@
 // Pure parts of the NVIDIA hint route (app/api/hint/route.ts). No imports, so the node test can load it.
 
 export const HINT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
-export const MAX_SYSTEM_CHARS = 4000;
 export const MAX_USER_CHARS = 20000;
 
-/** The request body if it has the two string fields within their caps, otherwise null. */
-export function parseHintBody(body: unknown): { system: string; user: string } | null {
+// Fixed here, on the server, so a caller cannot swap the tutor rules for its own instructions.
+export const SYSTEM =
+  "You are a Socratic Python tutor. Never write corrected code, never quote the fixed line, " +
+  "never say exactly what to type. Never name the missing or wrong symbol, keyword, name or value, " +
+  "and never say what to add, remove or change: the student must spot it. " +
+  "Ask at most one question per reply. Keep it under 60 words. " +
+  "The student's own description of the program is their intended behaviour.";
+
+/** The request's user text if it is a string within its cap, otherwise null. */
+export function parseHintBody(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
-  const { system, user } = body as Record<string, unknown>;
-  if (typeof system !== "string" || typeof user !== "string") return null;
-  if (system.length > MAX_SYSTEM_CHARS || user.length > MAX_USER_CHARS) return null;
-  return { system, user };
+  const { user } = body as Record<string, unknown>;
+  return typeof user === "string" && user.length <= MAX_USER_CHARS ? user : null;
 }
 
 /** Turns decoded SSE text from an OpenAI-style stream into the visible reply text. Reasoning fields are ignored. */
