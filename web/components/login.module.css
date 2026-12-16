@@ -12,7 +12,7 @@
 .main { flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 48px 32px; }
 .box { width: 100%; max-width: 420px; }
 .seg { display: flex; gap: 3px; margin-bottom: 36px; padding: 3px; border: 1.5px solid var(--edge); border-radius: 999px; }
-.seg a { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--muted); }
+.seg a { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--muted); }
 .seg a[aria-current="page"] { background: var(--paper); color: var(--ink); }
 .title { margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -0.03em; }
 .sub { margin: 12px 0 28px; font-size: 17px; line-height: 1.5; color: var(--body); }
