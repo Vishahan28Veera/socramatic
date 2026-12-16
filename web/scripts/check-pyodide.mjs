@@ -47,6 +47,12 @@ for (const [n, s] of Object.entries(specs)) {
   assert.equal(diagnose(fixed, s.input, s.expected), null, `bug ${n}: corrected program should pass`);
   console.log(`bug ${n}: ${d.type} line ${d.line} ok, corrected program passes`);
 }
+// input("prompt") must not put the prompt into the output, or a correct program never matches its sample.
+assert.equal(diagnose('n = int(input("Number: "))\nm = int(input("Another: "))\nprint("Total:", n + m)\n', "2\n3", "Total: 5"), null, "input prompt: not in the output");
+const eof = diagnose("a = input()\nb = input()\n", "", "");
+assert.equal(eof.type, "EOFError", "input past the sample: EOFError");
+assert.equal(eof.line, 2, "input past the sample: on the second input line");
+console.log("input: prompts stay out of the output; reading past the sample is an EOFError");
 // Plans for the browser's AI path: the browser streams the model, then runs guard() on the text.
 pyodide.runPython(`
 import json as _json

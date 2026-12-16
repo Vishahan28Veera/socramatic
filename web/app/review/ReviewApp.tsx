@@ -264,7 +264,7 @@ export default function ReviewApp() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
-            placeholder="Write or paste your Python here."
+            placeholder="Write or paste your Python code here."
             spellCheck={false}
           />
         </div>
