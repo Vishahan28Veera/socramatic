@@ -29,7 +29,6 @@
 .codeInput::placeholder { color: var(--faint); }
 .codeInput:focus-visible { outline: none; }
 .editor:focus-within { box-shadow: inset 3px 0 0 var(--green); border-radius: 4px; }
-.codeInput[readonly] { cursor: not-allowed; }
 
 /* Output: a floating card in the code's lower-left corner */
 .out {

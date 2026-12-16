@@ -227,7 +227,7 @@ export default function ReviewApp() {
       </header>
 
       <main className={s.code}>
-        <label htmlFor="code" className={s.file}>main.py{stage === "spec" ? " · finish your plan in the chat first" : ""}</label>
+        <label htmlFor="code" className={s.file}>main.py{stage === "spec" ? " · answer the plan questions in the chat to unlock Run" : ""}</label>
         <div className={s.editor}>
           <div className={s.gutter} aria-hidden="true" style={{ transform: `translateY(${-scroll}px)` }}>
             {Array.from({ length: lines }, (_, i) => (
@@ -244,8 +244,7 @@ export default function ReviewApp() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
-            readOnly={stage === "spec"}
-            placeholder={stage === "spec" ? "" : "Write or paste your Python here."}
+            placeholder="Write or paste your Python here."
             spellCheck={false}
           />
         </div>
